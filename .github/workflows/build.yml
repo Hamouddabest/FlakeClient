@@ -1,0 +1,25 @@
+name: Build BlockInstaller
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          rustup target add aarch64-apple-ios
+      - name: Build the installer
+        run: OUTPUT="$PWD/out/BlockInstaller.ipa" bash scripts/build-ipa.sh
+      - name: Build the mod
+        run: >
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=14.0
+          -dynamiclib -fobjc-arc -O2 -framework UIKit -framework Foundation
+          -framework QuartzCore -framework Metal -framework ReplayKit
+          -install_name @executable_path/FlakeClient.dylib
+          mod/FlakeClient.m -o out/FlakeClient.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlockInstaller
+          path: out/
